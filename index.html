@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medidor de rosto — moldes de sobrancelha à medida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F0F5; --surface:#FFFFFF; --ink:#24152B; --muted:#6B5F72; --line:#DDD5E2;
+  --a:#B5476B; --a-soft:rgba(181,71,107,.14); --b:#1F7F93; --b-soft:rgba(31,127,147,.14);
+  --mid:#24152B; --warn:#8F5200; --warn-bg:#FBF0DD; --ok:#2F7A4B;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#17111A; --surface:#221A26; --ink:#F0E9F3; --muted:#AA9FB0; --line:#3B3141;
+    --a:#E7809F; --a-soft:rgba(231,128,159,.18); --b:#62C3D5; --b-soft:rgba(98,195,213,.18);
+    --mid:#F0E9F3; --warn:#F0B55A; --warn-bg:#3A2A12; --ok:#74CF92;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#17111A; --surface:#221A26; --ink:#F0E9F3; --muted:#AA9FB0; --line:#3B3141;
+  --a:#E7809F; --a-soft:rgba(231,128,159,.18); --b:#62C3D5; --b-soft:rgba(98,195,213,.18);
+  --mid:#F0E9F3; --warn:#F0B55A; --warn-bg:#3A2A12; --ok:#74CF92;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.55 "Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:"Young Serif",Georgia,"Times New Roman",serif;font-weight:400;line-height:1.15;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+
+.wrap{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
+header.top{display:grid;grid-template-columns:1fr auto;gap:12px 32px;align-items:end;margin-bottom:22px}
+header.top h1{font-size:clamp(2rem,4.2vw,3.1rem);letter-spacing:-.01em;max-width:16ch}
+header.top p{margin:0;color:var(--muted);max-width:52ch}
+.privacy{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;color:var(--muted);max-width:30ch}
+.privacy svg{flex:none;margin-top:3px}
+
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+@media (max-width:960px){.app{grid-template-columns:1fr} header.top{grid-template-columns:1fr}}
+
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;cursor:pointer;line-height:1.2}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.toolbar .sp{flex:1}
+.zoom{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted)}
+.zoom input{width:110px;accent-color:var(--a)}
+.viewport{position:relative;overflow:auto;max-height:76vh;min-height:340px;display:grid;place-items:start center;background:
+  repeating-linear-gradient(0deg,transparent 0 23px,var(--line) 23px 24px),
+  repeating-linear-gradient(90deg,transparent 0 23px,var(--line) 23px 24px);background-color:var(--paper)}
+canvas#cv{display:block;touch-action:none;cursor:crosshair}
+canvas#cv.pan{touch-action:auto;cursor:grab}
+.empty{padding:48px 24px;max-width:520px;align-self:center}
+.empty h2{font-size:1.6rem;margin-bottom:10px}
+.empty ol{padding-left:1.2em;margin:12px 0 18px;color:var(--muted)}
+.empty li{margin:4px 0}
+#loupe{position:fixed;width:150px;height:150px;border-radius:50%;border:2px solid var(--ink);pointer-events:none;display:none;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.25);background:var(--paper)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:960px){.panel{position:static}}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--a);font-weight:600}
+.tabs button:disabled{opacity:.4;cursor:not-allowed}
+.pane{padding:16px;max-height:calc(76vh + 50px);overflow:auto}
+@media (max-width:960px){.pane{max-height:none}}
+
+.current{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;background:var(--paper)}
+.current .count{font-size:.85rem;color:var(--muted)}
+.current .label{font-size:1.08rem;font-weight:600;margin:4px 0 6px;display:flex;gap:8px;align-items:baseline}
+.current .hint{font-size:.92rem;color:var(--muted);margin:0 0 10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;transform:translateY(-1px)}
+.dot.A{background:var(--a)} .dot.B{background:var(--b)} .dot.M{background:var(--mid)} .dot.C{background:var(--muted)}
+.steps{list-style:none;margin:0;padding:0}
+.steps .g{font-size:.82rem;color:var(--muted);margin:14px 0 4px}
+.steps button{display:flex;width:100%;gap:8px;align-items:center;text-align:left;border:0;background:none;padding:5px 6px;border-radius:8px;cursor:pointer;font-size:.92rem}
+.steps button:hover{background:var(--paper)}
+.steps button.cur{background:var(--a-soft)}
+.steps .st{margin-left:auto;font-size:.8rem;color:var(--muted)}
+.steps .done .st{color:var(--ok)}
+
+.res h3{font-size:1.2rem;margin:20px 0 8px}
+.res h3:first-child{margin-top:0}
+.res p{margin:6px 0}
+.res .note{font-size:.88rem;color:var(--muted)}
+.warns{list-style:none;padding:0;margin:0}
+.warns li{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:.92rem}
+.okline{color:var(--ok)}
+.tbl{overflow-x:auto;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
+.score b{font-family:"Young Serif",Georgia,serif;font-weight:400;font-size:2.1rem;line-height:1}
+.side-a{color:var(--a)} .side-b{color:var(--b)}
+.adj{margin:4px 0 10px;padding-left:1.1em}
+.adj li{margin:2px 0;font-size:.92rem}
+.controls{display:grid;gap:10px;margin:8px 0 12px}
+.controls label{display:grid;gap:4px;font-size:.9rem}
+.controls select{border:1px solid var(--line);border-radius:8px;padding:7px;background:var(--surface)}
+.check{display:flex!important;grid-template-columns:none;gap:8px;align-items:center}
+.preview{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:8px}
+.preview svg{display:block;width:100%;height:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.err{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:12px}
+.msg{font-size:.88rem;color:var(--muted);min-height:1.2em;margin-top:6px}
+
+section.method{margin-top:36px;display:grid;grid-template-columns:minmax(0,22ch) minmax(0,1fr);gap:20px 40px}
+@media (max-width:760px){section.method{grid-template-columns:1fr}}
+section.method h2{font-size:1.7rem}
+section.method .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px 32px}
+section.method h3{font-size:1.1rem;margin-bottom:6px}
+section.method p{margin:0;color:var(--muted);max-width:60ch;font-size:.95rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Mede o teu rosto ao milímetro</h1>
+      <p>Carrega uma foto, marca os pontos guiados e recebe a análise de simetria, as tuas proporções e um molde de sobrancelha desenhado para a tua cara.</p>
+    </div>
+    <div class="privacy">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 2.5 3v4.2c0 3.4 2.3 6.4 5.5 7.8 3.2-1.4 5.5-4.4 5.5-7.8V3L8 1Z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+      <span>A foto é processada só no teu dispositivo e nunca é enviada.</span>
+    </div>
+  </header>
+
+  <div class="app">
+    <div class="stage">
+      <div class="toolbar">
+        <label class="btn primary" for="file">Carregar foto</label>
+        <input id="file" type="file" accept="image/*" hidden>
+        <button class="btn" id="modeBtn" aria-pressed="false" disabled title="Arrastar a imagem em vez de marcar pontos">Mover imagem</button>
+        <div class="zoom"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="4" step="0.25" value="1" disabled></div>
+        <span class="sp"></span>
+        <button class="btn" id="guidesBtn" aria-pressed="true" disabled>Linhas guia</button>
+        <button class="btn" id="resetBtn" disabled>Recomeçar pontos</button>
+      </div>
+      <div class="viewport" id="vp">
+        <div class="empty" id="empty">
+          <h2>Começa por uma boa foto</h2>
+          <p>A precisão depende quase toda da fotografia. Para medir ao milímetro:</p>
+          <ol>
+            <li>Pede a alguém que tire a foto com a câmara traseira, a pelo menos 1 metro, com zoom 2×. Selfies de perto deformam o rosto.</li>
+            <li>Olha em frente para a câmara, expressão neutra, cabelo afastado da testa.</li>
+            <li>Luz de frente e uniforme, sem sombras fortes.</li>
+            <li>Para mais precisão, encosta um cartão bancário ou o Cartão de Cidadão à testa, virado ao contrário.</li>
+          </ol>
+          <label class="btn primary" for="file">Carregar foto</label>
+        </div>
+        <canvas id="cv" hidden></canvas>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabPts" aria-selected="true">Pontos</button>
+        <button role="tab" id="tabRes" aria-selected="false" disabled>Resultados</button>
+      </div>
+      <div class="pane" id="panePts"></div>
+      <div class="pane" id="paneRes" hidden></div>
+    </aside>
+  </div>
+
+  <section class="method">
+    <h2>Como a medição funciona</h2>
+    <div class="cols">
+      <div><h3>Escala pela íris</h3><p>Uma foto não tem escala. A parte colorida do olho mede cerca de 11,7 mm na maioria dos adultos, com uma variação típica de meio milímetro. Medindo a íris em píxeis, convertemos toda a cara para milímetros, com um erro de cerca de 4%.</p></div>
+      <div><h3>Escala pelo cartão</h3><p>Os cartões bancários e o Cartão de Cidadão medem exatamente 85,6 mm de largura. Com o cartão na testa, o erro de escala desce para perto de 1 a 2%. Se marcares os dois, comparamos as medidas e avisamos se não baterem certo.</p></div>
+      <div><h3>Correção da inclinação</h3><p>Rodamos todas as medidas para que a linha entre as pupilas fique horizontal. A linha central do rosto passa a meio dos cantos interiores dos olhos, e cada par de pontos é comparado em relação a ela.</p></div>
+      <div><h3>Sobrancelha ideal</h3><p>Usamos as três linhas das maquilhadoras, todas a partir da asa do nariz: pelo canto interior do olho marca o início, pela borda exterior da íris marca o arco, pelo canto exterior do olho marca o fim.</p></div>
+    </div>
+  </section>
+</div>
+<canvas id="loupe" width="150" height="150"></canvas>
+
+<script>
+(() => {
+"use strict";
+const IRIS_MM = 11.7, CARD_MM = 85.6;
+const LE = "lado esquerdo da foto", LD = "lado direito da foto";
+const STEPS = [
+  {id:"irisA1",g:"Escala pela íris",side:"A",label:"Íris, olho à esquerda na foto: borda esquerda",hint:"Toca exatamente onde a parte colorida encontra o branco do olho. Aumenta o zoom e usa a lupa."},
+  {id:"irisA2",g:"Escala pela íris",side:"A",label:"Íris, olho à esquerda na foto: borda direita",hint:"Marca à mesma altura da borda anterior, no ponto mais largo da íris."},
+  {id:"irisB1",g:"Escala pela íris",side:"B",label:"Íris, olho à direita na foto: borda esquerda",hint:"Mesmo cuidado do outro olho."},
+  {id:"irisB2",g:"Escala pela íris",side:"B",label:"Íris, olho à direita na foto: borda direita",hint:"Ponto mais largo da íris."},
+  {id:"eyeAout",g:"Olhos",side:"A",label:"Canto exterior do olho à esquerda na foto",hint:"Onde as pálpebras se juntam, do lado de fora."},
+  {id:"eyeAin",g:"Olhos",side:"A",label:"Canto interior do olho à esquerda na foto",hint:"Onde as pálpebras se juntam, junto ao nariz."},
+  {id:"eyeBin",g:"Olhos",side:"B",label:"Canto interior do olho à direita na foto",hint:"Junto ao nariz."},
+  {id:"eyeBout",g:"Olhos",side:"B",label:"Canto exterior do olho à direita na foto",hint:"Do lado de fora."},
+  {id:"noseA",g:"Nariz",side:"A",label:"Asa do nariz, "+LE,hint:"O ponto mais exterior da narina."},
+  {id:"noseB",g:"Nariz",side:"B",label:"Asa do nariz, "+LD,hint:"O ponto mais exterior da narina."},
+  {id:"browAs",g:"Sobrancelhas",side:"A",label:"Sobrancelha à esquerda na foto: início",hint:"No centro da sobrancelha, onde começam os pelos junto ao nariz."},
+  {id:"browAp",g:"Sobrancelhas",side:"A",label:"Sobrancelha à esquerda na foto: arco",hint:"No centro da sobrancelha, por baixo do ponto mais alto."},
+  {id:"browAe",g:"Sobrancelhas",side:"A",label:"Sobrancelha à esquerda na foto: fim",hint:"Onde terminam os pelos, na cauda."},
+  {id:"browBs",g:"Sobrancelhas",side:"B",label:"Sobrancelha à direita na foto: início",hint:"No centro da sobrancelha, junto ao nariz."},
+  {id:"browBp",g:"Sobrancelhas",side:"B",label:"Sobrancelha à direita na foto: arco",hint:"No centro, por baixo do ponto mais alto."},
+  {id:"browBe",g:"Sobrancelhas",side:"B",label:"Sobrancelha à direita na foto: fim",hint:"Na cauda."},
+  {id:"mouthA",g:"Boca",side:"A",label:"Canto da boca, "+LE,hint:"Onde os lábios se juntam."},
+  {id:"mouthB",g:"Boca",side:"B",label:"Canto da boca, "+LD,hint:"Onde os lábios se juntam."},
+  {id:"glabella",g:"Linha central",side:"M",label:"Ponto entre as sobrancelhas",hint:"O centro da testa, à altura das sobrancelhas."},
+  {id:"subnasal",g:"Linha central",side:"M",label:"Base do nariz",hint:"Onde o nariz encontra o lábio de cima."},
+  {id:"menton",g:"Linha central",side:"M",label:"Ponto mais baixo do queixo",hint:"Pelo contorno do osso, não pela sombra."},
+  {id:"trichion",g:"Linha central",side:"M",optional:true,label:"Linha do cabelo, ao centro",hint:"Opcional. Necessário para medir os terços do rosto."},
+  {id:"cheekA",g:"Contorno",side:"A",optional:true,label:"Ponto mais largo da cara, "+LE,hint:"Opcional. Na maçã do rosto, pelo contorno da cara."},
+  {id:"cheekB",g:"Contorno",side:"B",optional:true,label:"Ponto mais largo da cara, "+LD,hint:"Opcional. À mesma altura do anterior."},
+  {id:"cardL",g:"Cartão (opcional)",side:"C",optional:true,label:"Cartão na testa: borda esquerda",hint:"Opcional. Se tens um cartão na foto, melhora a escala."},
+  {id:"cardR",g:"Cartão (opcional)",side:"C",optional:true,label:"Cartão na testa: borda direita",hint:"À mesma altura da borda esquerda."}
+];
+const REQUIRED = STEPS.filter(s => !s.optional).map(s => s.id);
+const STYLES = {
+  natural:{name:"Natural",T0:8.5,T1:6.5,tail:1.0,lift:0},
+  arqueada:{name:"Arqueada",T0:7.5,T1:5.6,tail:.8,lift:1.5},
+  fina:{name:"Fina",T0:6,T1:4.3,tail:.7,lift:.6},
+  cheia:{name:"Cheia",T0:10,T1:8,tail:1.4,lift:0}
+};
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), vp = $("vp"), loupe = $("loupe");
+let img = null, points = {}, skipped = new Set(), stepIdx = 0, zoom = 1, panMode = false, showGuides = true;
+let R = null, dragging = null, raf = 0, downloads = null;
+const opts = {style:"natural", fit:"face", mirrored:false};
+
+if (window.claude && typeof window.claude.use === "function") {
+  window.claude.use("downloads").then(d => { downloads = d; if (R) renderResults(); }).catch(() => {});
+}
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const mid = (p, q) => ({x:(p.x+q.x)/2, y:(p.y+q.y)/2});
+const dist = (p, q) => Math.hypot(p.x-q.x, p.y-q.y);
+const lerp = (a, b, t) => a + (b-a)*t;
+const smooth = t => t*t*(3-2*t);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (n, d = 1) => Number(n).toLocaleString("pt-PT", {minimumFractionDigits:d, maximumFractionDigits:d});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- image ---------- */
+$("file").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => {
+    img = im; points = {}; skipped = new Set(); stepIdx = 0; R = null; zoom = 1;
+    $("zoom").value = 1;
+    $("empty").hidden = true; cv.hidden = false;
+    ["modeBtn","zoom","guidesBtn","resetBtn"].forEach(id => $(id).disabled = false);
+    sizeCanvas(); renderSteps(); setTab("pts");
+  };
+  im.onerror = () => alert("Não foi possível abrir esta imagem. Usa um ficheiro JPG ou PNG.");
+  im.src = url;
+  e.target.value = "";
+});
+
+function sizeCanvas(){
+  if (!img) return;
+  const wrapW = vp.clientWidth;
+  const maxH = Math.max(320, window.innerHeight * 0.74);
+  const baseW = Math.min(wrapW, maxH * img.naturalWidth / img.naturalHeight);
+  const cssW = Math.round(baseW * zoom), cssH = Math.round(cssW * img.naturalHeight / img.naturalWidth);
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  let bw = Math.round(cssW * dpr);
+  if (bw > 4096) bw = 4096;
+  cv.width = bw; cv.height = Math.round(bw * img.naturalHeight / img.naturalWidth);
+  cv.style.width = cssW + "px"; cv.style.height = cssH + "px";
+  draw();
+}
+window.addEventListener("resize", () => { clearTimeout(sizeCanvas._t); sizeCanvas._t = setTimeout(sizeCanvas, 120); });
+
+$("zoom").addEventListener("input", e => {
+  const prev = zoom; zoom = parseFloat(e.target.value);
+  const cx = (vp.scrollLeft + vp.clientWidth/2) / (cv.clientWidth || 1);
+  const cy = (vp.scrollTop + vp.clientHeight/2) / (cv.clientHeight || 1);
+  sizeCanvas();
+  if (prev !== zoom) {
+    vp.scrollLeft = cx * cv.clientWidth - vp.clientWidth/2;
+    vp.scrollTop = cy * cv.clientHeight - vp.clientHeight/2;
+  }
+});
+$("modeBtn").addEventListener("click", () => {
+  panMode = !panMode;
+  $("modeBtn").setAttribute("aria-pressed", panMode);
+  $("modeBtn").textContent = panMode ? "Marcar pontos" : "Mover imagem";
+  cv.classList.toggle("pan", panMode);
+});
+$("guidesBtn").addEventListener("click", () => {
+  showGuides = !showGuides;
+  $("guidesBtn").setAttribute("aria-pressed", showGuides);
+  draw();
+});
+$("resetBtn").addEventListener("click", () => {
+  if (!confirm("Apagar todos os pontos marcados?")) return;
+  points = {}; skipped = new Set(); stepIdx = 0; R = null;
+  renderSteps(); setTab("pts"); draw();
+});
+
+/* ---------- pointer ---------- */
+function toImg(e){
+  const r = cv.getBoundingClientRect();
+  return {x:(e.clientX - r.left) / r.width * img.naturalWidth, y:(e.clientY - r.top) / r.height * img.naturalHeight, r};
+}
+cv.addEventListener("pointerdown", e => {
+  if (!img || panMode) return;
+  const p = toImg(e);
+  const hit = 16 * img.naturalWidth / p.r.width;
+  let best = null, bd = Infinity;
+  for (const k in points) { const d = dist(points[k], p); if (d < hit && d < bd) { bd = d; best = k; } }
+  cv.setPointerCapture(e.pointerId);
+  if (best) { dragging = best; }
+  else if (stepIdx < STEPS.length) {
+    const id = STEPS[stepIdx].id;
+    points[id] = {x:p.x, y:p.y}; skipped.delete(id);
+    dragging = id;
+  }
+  showLoupe(e, p);
+  schedule();
+});
+cv.addEventListener("pointermove", e => {
+  if (!img || panMode) return;
+  const p = toImg(e);
+  if (dragging) { points[dragging] = {x:p.x, y:p.y}; schedule(); }
+  if (dragging || e.pointerType === "mouse") showLoupe(e, p);
+});
+function endPointer(){
+  if (!img) return;
+  loupe.style.display = "none";
+  if (!dragging) return;
+  const placed = dragging; dragging = null;
+  if (STEPS[stepIdx] && STEPS[stepIdx].id === placed) advance();
+  update();
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", endPointer);
+cv.addEventListener("pointerleave", e => { if (!dragging) loupe.style.display = "none"; });
+
+function advance(){
+  for (let i = 1; i <= STEPS.length; i++) {
+    const j = (stepIdx + i) % STEPS.length;
+    const s = STEPS[j];
+    if (!points[s.id] && !skipped.has(s.id)) { stepIdx = j; return; }
+  }
+  stepIdx = STEPS.length;
+}
+function schedule(){ if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+
+function showLoupe(e, p){
+  const S = 150, dpr = 1;
+  const disp = p.r.width / img.naturalWidth;
+  const sw = S / (disp * 4);
+  const lc = loupe.getContext("2d");
+  lc.clearRect(0,0,S,S);
+  lc.save(); lc.beginPath(); lc.arc(S/2,S/2,S/2,0,Math.PI*2); lc.clip();
+  lc.imageSmoothingEnabled = true;
+  lc.drawImage(img, p.x - sw/2, p.y - sw/2, sw, sw, 0, 0, S, S);
+  for (const k in points) {
+    const q = points[k];
+    const lx = (q.x - (p.x - sw/2)) / sw * S, ly = (q.y - (p.y - sw/2)) / sw * S;
+    if (lx < -10 || ly < -10 || lx > S+10 || ly > S+10) continue;
+    lc.beginPath(); lc.arc(lx, ly, 4, 0, Math.PI*2);
+    lc.fillStyle = sideColor(stepOf(k).side); lc.fill();
+  }
+  lc.strokeStyle = "rgba(255,255,255,.9)"; lc.lineWidth = 3;
+  cross(lc, S); lc.strokeStyle = "rgba(0,0,0,.85)"; lc.lineWidth = 1; cross(lc, S);
+  lc.restore();
+  const touch = e.pointerType !== "mouse";
+  let x = touch ? e.clientX - S/2 : e.clientX + 24;
+  let y = touch ? e.clientY - S - 40 : e.clientY + 24;
+  x = clamp(x, 4, window.innerWidth - S - 4); y = clamp(y, 4, window.innerHeight - S - 4);
+  loupe.style.left = x + "px"; loupe.style.top = y + "px"; loupe.style.display = "block";
+}
+function cross(c, S){ c.beginPath(); c.moveTo(S/2,S/2-18); c.lineTo(S/2,S/2+18); c.moveTo(S/2-18,S/2); c.lineTo(S/2+18,S/2); c.stroke(); }
+const stepOf = id => STEPS.find(s => s.id === id) || {side:"M"};
+const sideColor = s => s === "A" ? css("--a") : s === "B" ? css("--b") : s === "C" ? css("--muted") : css("--mid");
+
+/* ---------- drawing ---------- */
+function draw(){
+  if (!img) return;
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  const s = cv.width / img.naturalWidth;
+  const px = (cv.width / cv.clientWidth) / s; // 1 css px in image px
+  ctx.setTransform(s,0,0,s,0,0);
+  const live = liveCompute();
+  if (showGuides && live && !live.error) drawGuides(ctx, live, px);
+  // iris rings
+  [["irisA1","irisA2","A"],["irisB1","irisB2","B"]].forEach(([a,b,sd]) => {
+    if (points[a] && points[b]) {
+      const c = mid(points[a], points[b]);
+      ctx.beginPath(); ctx.arc(c.x, c.y, dist(points[a],points[b])/2, 0, Math.PI*2);
+      ctx.setLineDash([4*px, 3*px]); ctx.lineWidth = 1.2*px; ctx.strokeStyle = sideColor(sd); ctx.stroke(); ctx.setLineDash([]);
+    }
+  });
+  if (points.cardL && points.cardR) {
+    ctx.beginPath(); ctx.moveTo(points.cardL.x, points.cardL.y); ctx.lineTo(points.cardR.x, points.cardR.y);
+    ctx.lineWidth = 1.5*px; ctx.strokeStyle = css("--muted"); ctx.stroke();
+  }
+  const curId = STEPS[stepIdx] && STEPS[stepIdx].id;
+  for (const k in points) {
+    const p = points[k], st = stepOf(k);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 5*px, 0, Math.PI*2);
+    ctx.fillStyle = sideColor(st.side); ctx.fill();
+    ctx.lineWidth = 1.5*px; ctx.strokeStyle = "#fff"; ctx.stroke();
+    if (k === curId) { ctx.beginPath(); ctx.arc(p.x, p.y, 9*px, 0, Math.PI*2); ctx.strokeStyle = sideColor(st.side); ctx.stroke(); }
+  }
+}
+function line(ctx, a, b){ ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+function drawGuides(ctx, r, px){
+  const inv = r.inv;
+  ctx.lineWidth = 1*px;
+  ctx.strokeStyle = css("--mid"); ctx.globalAlpha = .55;
+  ctx.setLineDash([6*px, 4*px]);
+  line(ctx, inv({x:r.mx, y:-90}), inv({x:r.mx, y:130}));
+  line(ctx, inv({x:r.Q.pupA.x-25, y:0}), inv({x:r.Q.pupB.x+25, y:0}));
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ["A","B"].forEach(sd => {
+    const col = sideColor(sd), g = r.guides[sd];
+    ctx.strokeStyle = col; ctx.globalAlpha = .6; ctx.lineWidth = 1*px;
+    g.forEach(q => line(ctx, inv(r.Q["nose"+sd]), inv(q)));
+    ctx.globalAlpha = 1;
+    const poly = r.outlines[sd];
+    ctx.beginPath(); poly.forEach((q, i) => { const p = inv(q); i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y); }); ctx.closePath();
+    ctx.fillStyle = sd === "A" ? css("--a-soft") : css("--b-soft"); ctx.fill();
+    ctx.lineWidth = 1.4*px; ctx.strokeStyle = col; ctx.stroke();
+  });
+}
+
+/* ---------- computation ---------- */
+function liveCompute(){ return REQUIRED.every(id => points[id]) ? compute() : null; }
+
+function compute(){
+  const P = points;
+  const pupA = mid(P.irisA1, P.irisA2), pupB = mid(P.irisB1, P.irisB2);
+  if (pupA.x >= pupB.x) return {error:"Os olhos estão trocados: o olho «à esquerda na foto» tem de estar do lado esquerdo da imagem. Arrasta os pontos da íris para o olho certo."};
+  const irisApx = dist(P.irisA1, P.irisA2), irisBpx = dist(P.irisB1, P.irisB2), irisPx = (irisApx + irisBpx) / 2;
+  const mmIris = IRIS_MM / irisPx;
+  const mmCard = (P.cardL && P.cardR) ? CARD_MM / dist(P.cardL, P.cardR) : null;
+  const mmPx = mmCard || mmIris;
+  const ang = Math.atan2(pupB.y - pupA.y, pupB.x - pupA.x);
+  const c = mid(pupA, pupB), co = Math.cos(ang), si = Math.sin(ang);
+  const T = p => { const dx = p.x - c.x, dy = p.y - c.y; return {x:(dx*co + dy*si)*mmPx, y:(-dx*si + dy*co)*mmPx}; };
+  const inv = q => { const x = q.x / mmPx, y = q.y / mmPx; return {x:c.x + x*co - y*si, y:c.y + x*si + y*co}; };
+  const Q = {}; for (const k in P) Q[k] = T(P[k]);
+  Q.pupA = T(pupA); Q.pupB = T(pupB);
+  const wA = Q.eyeAin.x - Q.eyeAout.x, wB = Q.eyeBout.x - Q.eyeBin.x;
+  if (wA <= 0 || wB <= 0) return {error:"Os cantos dos olhos parecem trocados (interior e exterior). Confirma os quatro pontos dos olhos."};
+  const mx = (Q.eyeAin.x + Q.eyeBin.x) / 2;
+  const irisALat = Q.irisA1.x < Q.irisA2.x ? Q.irisA1 : Q.irisA2, irisAMed = irisALat === Q.irisA1 ? Q.irisA2 : Q.irisA1;
+  const irisBLat = Q.irisB1.x > Q.irisB2.x ? Q.irisB1 : Q.irisB2, irisBMed = irisBLat === Q.irisB1 ? Q.irisB2 : Q.irisB1;
+
+  // quality
+  const warnings = [];
+  const rollDeg = ang * 180 / Math.PI;
+  const yaw = wA / wB;
+  if (Math.abs(yaw - 1) > .08) warnings.push(`Os dois olhos aparecem com larguras diferentes (${fmt(Math.abs(yaw-1)*100,0)}%). A cabeça pode estar rodada para o lado, o que falseia a simetria. Repete a foto a olhar diretamente para a câmara.`);
+  const irisRatio = irisApx / irisBpx;
+  if (Math.abs(irisRatio - 1) > .08) warnings.push(`As duas íris diferem ${fmt(Math.abs(irisRatio-1)*100,0)}% em tamanho. Revê as bordas com mais zoom: devem ter quase o mesmo diâmetro.`);
+  if (irisPx < 30) warnings.push(`A íris tem só ${Math.round(irisPx)} píxeis de largura. Com tão pouca resolução, um píxel de erro muda a escala ${fmt(100/irisPx,0)}%. Tira a foto mais perto com zoom ou com mais resolução.`);
+  if (Math.abs(rollDeg) > 6) warnings.push(`A cabeça está inclinada ${fmt(Math.abs(rollDeg),0)}°. Corrigimos automaticamente, mas inclinações grandes costumam vir com rotação, que não se corrige.`);
+  let scaleDiff = null;
+  if (mmCard) { scaleDiff = (mmIris / mmCard - 1) * 100; if (Math.abs(scaleDiff) > 4) warnings.push(`A escala da íris e a do cartão diferem ${fmt(Math.abs(scaleDiff),1)}%. Confirma que o cartão está encostado à testa, de frente, e que marcaste as bordas certas. Usámos o cartão.`); }
+
+  // symmetry
+  const pairDefs = [["Cantos exteriores dos olhos","eyeAout","eyeBout"],["Cantos interiores dos olhos","eyeAin","eyeBin"],["Asas do nariz","noseA","noseB"],["Sobrancelha, início","browAs","browBs"],["Sobrancelha, arco","browAp","browBp"],["Sobrancelha, fim","browAe","browBe"],["Cantos da boca","mouthA","mouthB"],["Maçãs do rosto","cheekA","cheekB"]];
+  const pairs = [];
+  pairDefs.forEach(([name, a, b]) => {
+    if (!Q[a] || !Q[b]) return;
+    const dA = mx - Q[a].x, dB = Q[b].x - mx;
+    const dh = dB - dA, dv = Q[a].y - Q[b].y;
+    pairs.push({name, dA, dB, dh, dv, refl:Math.hypot(dh, dv), idx:Math.abs(dh) / ((dA + dB) / 2) * 100});
+  });
+  const pupilOffset = (Q.pupB.x - mx) - (mx - Q.pupA.x);
+  const meanRefl = pairs.reduce((s, p) => s + p.refl, 0) / pairs.length;
+  const midDev = [["Ponta inferior do nariz","subnasal"],["Queixo","menton"],["Entre as sobrancelhas","glabella"]].map(([n,k]) => ({n, v:Q[k].x - mx}));
+
+  // proportions
+  const ipd = Q.pupB.x - Q.pupA.x, inter = Q.eyeBin.x - Q.eyeAin.x, eyeW = (wA + wB) / 2;
+  const noseW = Q.noseB.x - Q.noseA.x, mouthW = Q.mouthB.x - Q.mouthA.x, irisMed = irisBMed.x - irisAMed.x;
+  const props = [
+    {n:"Distância entre pupilas", v:ipd, ref:"Adultos: cerca de 54 a 74 mm"},
+    {n:"Largura média de cada olho", v:eyeW, ref:"—"},
+    {n:"Distância entre os olhos (cantos interiores)", v:inter, ref:`Cânone: igual à largura de um olho (${fmt(inter/eyeW*100,0)}% dela)`},
+    {n:"Largura do nariz", v:noseW, ref:`Cânone: igual à distância entre os olhos (${fmt(noseW/inter*100,0)}% dela)`},
+    {n:"Largura da boca", v:mouthW, ref:`Cânone: entre as bordas interiores das íris (${fmt(irisMed,1)} mm)`}
+  ];
+  if (Q.cheekA && Q.cheekB) { const fw = Q.cheekB.x - Q.cheekA.x; props.push({n:"Largura da cara", v:fw, ref:`Cânone dos quintos: 5 olhos (tens ${fmt(fw/eyeW,1)})`}); }
+  const mid3 = Q.subnasal.y - Q.glabella.y, low3 = Q.menton.y - Q.subnasal.y;
+  let thirds = null;
+  if (Q.trichion) { const up3 = Q.glabella.y - Q.trichion.y, tot = up3 + mid3 + low3; thirds = [up3, mid3, low3].map(v => ({v, pct:v/tot*100})); }
+  else props.push({n:"Terço médio / terço inferior", v:null, txt:`${fmt(mid3,1)} / ${fmt(low3,1)} mm`, ref:"Cânone: iguais"});
+
+  // brows
+  const kScale = clamp(ipd / 63, .88, 1.12);
+  const st = STYLES[opts.style];
+  const xAt = (nose, P1, y) => nose.x + (y - nose.y) * (P1.x - nose.x) / (P1.y - nose.y);
+  const cur = sd => ({s:Q["brow"+sd+"s"], p:Q["brow"+sd+"p"], e:Q["brow"+sd+"e"]});
+  const lat = {A:irisALat, B:irisBLat};
+  const heights = {};
+  ["A","B"].forEach(sd => { const b = cur(sd); heights[sd] = {s:b.s.y, p:b.p.y, e:b.e.y}; });
+  if (opts.fit !== "face") {
+    ["s","p","e"].forEach(k => { const m = (heights.A[k] + heights.B[k]) / 2; heights.A[k] = m; heights.B[k] = m; });
+  }
+  const ideal = {}, guides = {};
+  ["A","B"].forEach(sd => {
+    const nose = Q["nose"+sd], h = heights[sd];
+    ideal[sd] = {
+      s:{x:xAt(nose, Q["eye"+sd+"in"], h.s), y:h.s},
+      p:{x:xAt(nose, lat[sd], h.p - st.lift), y:h.p - st.lift},
+      e:{x:xAt(nose, Q["eye"+sd+"out"], h.e), y:h.e}
+    };
+    guides[sd] = [ideal[sd].s, ideal[sd].p, ideal[sd].e].map(q => ({x:nose.x + (q.x - nose.x)*1.12, y:nose.y + (q.y - nose.y)*1.12}));
+  });
+  if (opts.fit === "mirror") {
+    ["s","p","e"].forEach(k => {
+      const d = ((mx - ideal.A[k].x) + (ideal.B[k].x - mx)) / 2;
+      ideal.A[k].x = mx - d; ideal.B[k].x = mx + d;
+    });
+  }
+  const outlines = {A:browOutline(ideal.A, st, kScale), B:browOutline(ideal.B, st, kScale)};
+  const adjust = {};
+  ["A","B"].forEach(sd => {
+    const b = cur(sd), I = ideal[sd], sign = sd === "A" ? -1 : 1;
+    adjust[sd] = ["s","p","e"].map(k => ({k, out:(I[k].x - b[k].x) * sign, up:b[k].y - I[k].y}));
+  });
+
+  return {Q, inv, mx, mmPx, mmIris, mmCard, irisPx, scaleDiff, rollDeg, warnings, pairs, pupilOffset, meanRefl, midDev, props, thirds, ideal, outlines, guides, adjust, kScale, ipd};
+}
+
+function browOutline(I, st, k){
+  const s = I.s, p = I.p, e = I.e;
+  const C = {x:2*p.x - (s.x + e.x)/2, y:2*p.y - (s.y + e.y)/2};
+  const N = 56, top = [], bot = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    const pt = {x:u*u*s.x + 2*u*t*C.x + t*t*e.x, y:u*u*s.y + 2*u*t*C.y + t*t*e.y};
+    const d = {x:2*u*(C.x - s.x) + 2*t*(e.x - C.x), y:2*u*(C.y - s.y) + 2*t*(e.y - C.y)};
+    const len = Math.hypot(d.x, d.y) || 1;
+    let n = {x:-d.y/len, y:d.x/len}; if (n.y > 0) n = {x:-n.x, y:-n.y};
+    let w = t < .5 ? lerp(st.T0, st.T1, smooth(t/.5)) : lerp(st.T1, st.tail, Math.pow((t - .5)/.5, 1.25));
+    w *= k;
+    top.push({x:pt.x + n.x*w*.55, y:pt.y + n.y*w*.55});
+    bot.push({x:pt.x - n.x*w*.45, y:pt.y - n.y*w*.45});
+  }
+  return top.concat(bot.reverse());
+}
+
+/* ---------- stencil SVG ---------- */
+function stencilSVG(r, physical){
+  let polys = [r.outlines.A, r.outlines.B];
+  if (opts.mirrored) polys = polys.map(pl => pl.map(q => ({x:2*r.mx - q.x, y:q.y})));
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  polys.flat().forEach(q => { minX = Math.min(minX,q.x); maxX = Math.max(maxX,q.x); minY = Math.min(minY,q.y); maxY = Math.max(maxY,q.y); });
+  const m = 7, x0 = minX - m, x1 = maxX + m, y0 = minY - m, y1 = maxY + 12, rr = 5, nr = 6, cx = r.mx;
+  const f = v => v.toFixed(2);
+  const plate = `M${f(x0+rr)},${f(y0)} H${f(x1-rr)} A${rr},${rr} 0 0 1 ${f(x1)},${f(y0+rr)} V${f(y1-rr)} A${rr},${rr} 0 0 1 ${f(x1-rr)},${f(y1)} H${f(cx+nr)} A${nr},${nr} 0 0 0 ${f(cx-nr)},${f(y1)} H${f(x0+rr)} A${rr},${rr} 0 0 1 ${f(x0)},${f(y1-rr)} V${f(y0+rr)} A${rr},${rr} 0 0 1 ${f(x0+rr)},${f(y0)} Z`;
+  const holes = polys.map(pl => "M" + pl.map(q => f(q.x) + "," + f(q.y)).join(" L") + " Z");
+  const barY = y1 + 9;
+  const vbX = x0 - 2, vbY = y0 - 2, vbW = (x1 - x0) + 4, vbH = (barY + 8) - y0 + 2;
+  const ink = physical ? "#000" : css("--ink"), accent = physical ? "#C2185B" : css("--a"), fillH = physical ? "none" : css("--a-soft");
+  const size = physical ? `width="${f(vbW)}mm" height="${f(vbH)}mm"` : `role="img" aria-label="Pré-visualização do molde"`;
+  let ticks = "";
+  for (let i = 0; i <= 50; i += 10) ticks += `<line x1="${f(x0+i)}" y1="${f(barY-1.5)}" x2="${f(x0+i)}" y2="${f(barY+1.5)}" stroke="${ink}" stroke-width="0.25"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vbX)} ${f(vbY)} ${f(vbW)} ${f(vbH)}" ${size}>
+<path d="${plate}" fill="none" stroke="${ink}" stroke-width="0.3"/>
+${holes.map(h => `<path d="${h}" fill="${fillH}" stroke="${accent}" stroke-width="0.3"/>`).join("\n")}
+<line x1="${f(x0)}" y1="${f(barY)}" x2="${f(x0+50)}" y2="${f(barY)}" stroke="${ink}" stroke-width="0.3"/>${ticks}
+<text x="${f(x0+53)}" y="${f(barY+1.2)}" font-size="3.2" font-family="Arial, sans-serif" fill="${ink}">50 mm: confirma com uma régua antes de cortar</text>
+</svg>`;
+}
+
+/* ---------- UI ---------- */
+function setTab(t){
+  const res = t === "res";
+  $("tabPts").setAttribute("aria-selected", !res); $("tabRes").setAttribute("aria-selected", res);
+  $("panePts").hidden = res; $("paneRes").hidden = !res;
+}
+$("tabPts").addEventListener("click", () => setTab("pts"));
+$("tabRes").addEventListener("click", () => { if (!$("tabRes").disabled) setTab("res"); });
+
+function renderSteps(){
+  const pane = $("panePts");
+  if (!img) { pane.innerHTML = `<p class="note" style="color:var(--muted)">Carrega uma foto para começar a marcar os pontos.</p>`; return; }
+  const total = STEPS.length, doneN = STEPS.filter(s => points[s.id]).length;
+  let head;
+  if (stepIdx < total) {
+    const s = STEPS[stepIdx];
+    head = `<div class="current"><div class="count">Ponto ${stepIdx+1} de ${total} · ${esc(s.g)}</div>
+      <div class="label"><span class="dot ${s.side}"></span><span>${esc(s.label)}</span></div>
+      <p class="hint">${esc(s.hint)}</p>
+      <div class="row" style="margin-top:0">${s.optional ? `<button class="btn" data-skip="${s.id}">Saltar este ponto</button>` : ""}
+      ${points[s.id] ? `<span class="note" style="color:var(--muted);font-size:.88rem;align-self:center">Já marcado: arrasta para ajustar ou toca noutro sítio.</span>` : ""}</div></div>`;
+  } else {
+    head = `<div class="current"><div class="label">Todos os pontos estão marcados</div><p class="hint">Podes arrastar qualquer ponto para o ajustar. Os resultados atualizam-se sozinhos.</p></div>`;
+  }
+  let list = "", g = "";
+  STEPS.forEach((s, i) => {
+    if (s.g !== g) { g = s.g; list += `<li class="g">${esc(g)}</li>`; }
+    const done = !!points[s.id], sk = skipped.has(s.id);
+    list += `<li class="${done ? "done" : ""}"><button data-step="${i}" class="${i === stepIdx ? "cur" : ""}"><span class="dot ${s.side}"></span><span>${esc(s.label)}</span><span class="st">${done ? "feito" : sk ? "saltado" : s.optional ? "opcional" : ""}</span></button></li>`;
+  });
+  pane.innerHTML = head + `<p class="note" style="color:var(--muted);font-size:.88rem;margin:0 0 4px">${doneN} de ${total} pontos marcados.</p><ul class="steps">${list}</ul>`;
+}
+$("panePts").addEventListener("click", e => {
+  const b = e.target.closest("[data-step]"), sk = e.target.closest("[data-skip]");
+  if (sk) { skipped.add(sk.dataset.skip); delete points[sk.dataset.skip]; advance(); update(); return; }
+  if (b) { stepIdx = +b.dataset.step; renderSteps(); draw(); }
+});
+
+function update(){
+  R = liveCompute();
+  $("tabRes").disabled = !R;
+  renderSteps(); draw();
+  if (R) { renderResults(); if (stepIdx >= STEPS.length && $("paneRes").hidden && !update._shown) { update._shown = true; setTab("res"); } }
+}
+
+const sideTxt = sd => sd === "A" ? `<span class="side-a">à esquerda na foto</span>` : `<span class="side-b">à direita na foto</span>`;
+function renderResults(){
+  const pane = $("paneRes");
+  if (!R) { pane.innerHTML = ""; return; }
+  if (R.error) { pane.innerHTML = `<div class="err">${esc(R.error)}</div>`; return; }
+  const r = R;
+  const wl = r.warnings.length ? `<ul class="warns">${r.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : `<p class="okline">Sem problemas detetados na foto e nos pontos.</p>`;
+  const src = r.mmCard ? `cartão (erro estimado ±1,5%)` : `íris (erro estimado ±4%)`;
+  const scaleTxt = `<p>Íris média: ${fmt(r.irisPx,0)} px, ou seja, 1 mm = ${fmt(1/r.mmPx,1)} px na foto. Escala usada: ${src}.${r.mmCard ? ` Diferença entre íris e cartão: ${fmt(r.scaleDiff,1)}%.` : ""}</p>
+    <p class="note">Inclinação corrigida: ${fmt(r.rollDeg,1)}°. Com ±4% de escala, uma sobrancelha de 50 mm tem ±2 mm de incerteza; com cartão, menos de 1 mm.</p>`;
+  const cls = r.meanRefl < 1.5 ? "Muito simétrico" : r.meanRefl <= 3 ? "Assimetria normal" : "Assimetria visível";
+  const clsTxt = r.meanRefl < 1.5 ? "Raro: a maior parte dos rostos tem diferenças maiores." : r.meanRefl <= 3 ? "É onde está a maioria dos rostos." : "Diferenças desta ordem notam-se a olho nu. O modo «simetria total» do molde ajuda a compensar.";
+  const rows = r.pairs.map(p => {
+    const v = Math.abs(p.dv) < .05 ? "0,0" : `${fmt(Math.abs(p.dv))} ${p.dv > 0 ? "↑ dir." : "↑ esq."}`;
+    return `<tr><td>${esc(p.name)}</td><td class="n">${fmt(p.dA)} / ${fmt(p.dB)}</td><td class="n">${fmt(Math.abs(p.dh))}</td><td class="n">${v}</td><td class="n">${fmt(p.idx,0)}%</td></tr>`;
+  }).join("");
+  const midTxt = r.midDev.map(d => `${d.n}: ${fmt(Math.abs(d.v))} mm ${Math.abs(d.v) < .05 ? "" : d.v > 0 ? "para a direita da foto" : "para a esquerda da foto"}`).join("; ");
+  const propRows = r.props.map(p => `<tr><td>${esc(p.n)}</td><td class="n">${p.v == null ? esc(p.txt) : fmt(p.v) + " mm"}</td><td>${esc(p.ref)}</td></tr>`).join("");
+  const thirds = r.thirds ? `<p>Terços do rosto (testa / meio / baixo): ${r.thirds.map(t => `${fmt(t.v)} mm (${fmt(t.pct,0)}%)`).join(" · ")}. Cânone: 33% cada.</p>` : "";
+  const names = {s:"Início", p:"Arco", e:"Fim"};
+  const adjList = sd => r.adjust[sd].map(a => {
+    const h = Math.abs(a.out) < .5 ? "posição horizontal certa" : `${fmt(Math.abs(a.out))} mm mais ${a.out > 0 ? "para fora" : "para dentro"}`;
+    const v = opts.fit === "face" ? "" : Math.abs(a.up) < .5 ? "" : `, ${fmt(Math.abs(a.up))} mm mais ${a.up > 0 ? "acima" : "abaixo"}`;
+    return `<li>${names[a.k]}: ${h}${v}</li>`;
+  }).join("");
+  const dlBtns = downloads ? `<button class="btn primary" id="dlSvg">Descarregar molde (SVG)</button><button class="btn" id="dlJson">Descarregar medidas (JSON)</button>` : `<span class="note">Abre este site no claude.ai para descarregar o molde.</span>`;
+  pane.innerHTML = `<div class="res">
+    <h3>Qualidade da foto</h3>${wl}
+    <h3>Escala</h3>${scaleTxt}
+    <h3>Simetria</h3>
+    <div class="score"><b>${fmt(r.meanRefl)} mm</b><span>${cls}</span></div>
+    <p class="note">Desvio médio entre cada ponto e o seu par refletido na linha central. ${clsTxt} Classificação indicativa.</p>
+    <div class="tbl"><table><thead><tr><th>Par de pontos</th><th>Ao centro, esq. / dir. (mm)</th><th>Dif. horiz.</th><th>Dif. vert.</th><th>Índice</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Linha central: ${esc(midTxt)}. Pupilas: ${fmt(Math.abs(r.pupilOffset))} mm de diferença horizontal ao centro (a altura é alinhada por definição).</p>
+    <h3>Proporções</h3>
+    <div class="tbl"><table><thead><tr><th>Medida</th><th>Valor</th><th>Referência</th></tr></thead><tbody>${propRows}</tbody></table></div>
+    ${thirds}
+    <p class="note">Os cânones clássicos são uma referência artística. Medições em populações reais mostram que muitos rostos atraentes não os seguem.</p>
+    <h3>Sobrancelha ideal</h3>
+    <p>Sobrancelha ${sideTxt("A")}:</p><ul class="adj">${adjList("A")}</ul>
+    <p>Sobrancelha ${sideTxt("B")}:</p><ul class="adj">${adjList("B")}</ul>
+    <h3>O teu molde</h3>
+    <div class="controls">
+      <label>Estilo<select id="oStyle">${Object.entries(STYLES).map(([k,v]) => `<option value="${k}" ${k === opts.style ? "selected" : ""}>${v.name}</option>`).join("")}</select></label>
+      <label>Ajuste ao rosto<select id="oFit">
+        <option value="face" ${opts.fit === "face" ? "selected" : ""}>Seguir o meu rosto (cada lado à sua altura)</option>
+        <option value="level" ${opts.fit === "level" ? "selected" : ""}>Equilibrar as alturas dos dois lados</option>
+        <option value="mirror" ${opts.fit === "mirror" ? "selected" : ""}>Simetria total</option></select></label>
+      <label class="check"><input type="checkbox" id="oMirror" ${opts.mirrored ? "checked" : ""}> A foto é uma selfie espelhada</label>
+    </div>
+    <div class="preview">${stencilSVG(r, false)}</div>
+    <p class="note">A placa assenta no nariz pelo encaixe central. Corta em Mylar ou imprime em TPU com 0,5 mm. Imprime primeiro em papel a 100% e confirma a barra de 50 mm.</p>
+    <div class="row">${dlBtns}</div>
+    <div class="msg" id="dlMsg" aria-live="polite"></div>
+  </div>`;
+}
+$("paneRes").addEventListener("change", e => {
+  if (e.target.id === "oStyle") opts.style = e.target.value;
+  else if (e.target.id === "oFit") opts.fit = e.target.value;
+  else if (e.target.id === "oMirror") opts.mirrored = e.target.checked;
+  else return;
+  const y = $("paneRes").scrollTop;
+  R = liveCompute(); renderResults(); draw();
+  $("paneRes").scrollTop = y;
+});
+$("paneRes").addEventListener("click", async e => {
+  if (!R || R.error || !downloads) return;
+  let file = null;
+  if (e.target.id === "dlSvg") file = {filename:`molde-sobrancelha-${opts.style}.svg`, data:stencilSVG(R, true)};
+  if (e.target.id === "dlJson") file = {filename:"medidas-rosto.json", data:JSON.stringify(exportData(R), null, 2)};
+  if (!file) return;
+  const msg = $("dlMsg");
+  try { await downloads.save(file); msg.textContent = "Ficheiro guardado."; }
+  catch (err) {
+    const c = err && err.code;
+    msg.textContent = c === "declined" ? "Descarga cancelada." : c === "rate_limited" ? "Já há um pedido aberto. Espera um momento e tenta outra vez." : "Não foi possível descarregar aqui.";
+  }
+});
+function exportData(r){
+  const round = v => Math.round(v * 100) / 100;
+  return {
+    versao:1, escala:{fonte:r.mmCard ? "cartao" : "iris", mm_por_px:round(r.mmPx), inclinacao_graus:round(r.rollDeg)},
+    simetria:{desvio_medio_mm:round(r.meanRefl), pares:r.pairs.map(p => ({par:p.name, centro_esq_mm:round(p.dA), centro_dir_mm:round(p.dB), dif_horizontal_mm:round(p.dh), dif_vertical_mm:round(p.dv)}))},
+    proporcoes:r.props.filter(p => p.v != null).map(p => ({medida:p.n, mm:round(p.v)})),
+    sobrancelha:{estilo:opts.style, ajuste:opts.fit, espelhada:opts.mirrored,
+      ideal_mm:Object.fromEntries(["A","B"].map(sd => [sd === "A" ? "esquerda_foto" : "direita_foto", Object.fromEntries(["s","p","e"].map(k => [{s:"inicio",p:"arco",e:"fim"}[k], {x:round(r.ideal[sd][k].x), y:round(r.ideal[sd][k].y)}]))]))},
+    avisos:r.warnings
+  };
+}
+renderSteps();
+})();
+</script>
+</body>
+</html>
